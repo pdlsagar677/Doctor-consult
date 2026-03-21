@@ -222,7 +222,7 @@ const DoctorAppointmentContent = () => {
             <div className="mt-6 flex flex-col lg:flex-row items-center justify-between space-y-3 lg:space-y-0">
               <div className="flex flex-wrap gap-3 justify-center lg:justify-start">
                 {canJoinCall(appointment) && (
-                  <Link href={`/call/${appointment._id}`} className="flex-1 lg:flex-none">
+                  <Link href={`/call?appointmentId=${appointment._id}`} className="flex-1 lg:flex-none">
                     <Button className="bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white font-semibold rounded-xl px-6 py-2 shadow-lg hover:shadow-xl transition-all duration-200">
                       <Video className="w-4 h-4 mr-2" />
                       Start Consultation

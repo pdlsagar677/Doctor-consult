@@ -190,7 +190,7 @@ const PatientDashboardContent = () => {
         <div className="flex flex-col lg:flex-row gap-3 justify-between mt-4">
           <div className="flex flex-wrap gap-3">
             {canJoinCall(appointment) && (
-              <Link href={`/call/${appointment._id}`}>
+              <Link href={`/call?appointmentId=${appointment._id}`}>
                 <Button className="bg-gradient-to-r from-green-500 to-emerald-600 text-white rounded-xl px-6 py-2 flex items-center gap-2 shadow-lg hover:shadow-xl transition-all">
                   <Video className="w-4 h-4" /> Join Call
                 </Button>

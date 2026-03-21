@@ -9,11 +9,11 @@ export function getSocket(): Socket | null {
 export function connectSocket(token: string): Socket {
   if (socket?.connected) return socket;
 
+  // Same origin in production, explicit URL in development
   const BACKEND_URL =
-    process.env.NEXT_PUBLIC_API_URL?.replace("/api", "") ||
-    "http://localhost:5000";
+    process.env.NEXT_PUBLIC_API_URL?.replace("/api", "") || "";
 
-  socket = io(BACKEND_URL, {
+  socket = io(BACKEND_URL || undefined, {
     auth: { token },
     autoConnect: true,
   });

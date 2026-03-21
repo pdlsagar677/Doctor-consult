@@ -326,7 +326,7 @@ const DoctorListPage = () => {
                     Rs.{doctor.fees} / Consultation
                   </div>
 
-                  <Link href={`/patient/booking/${doctor._id}`} className="mt-auto">
+                  <Link href={`/patient/booking?doctorId=${doctor._id}`} className="mt-auto">
                     <Button className="w-full bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white font-semibold rounded-xl py-3 shadow-md">
                       <Calendar className="w-4 h-4 mr-2" />
                       Book Appointment

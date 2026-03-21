@@ -283,7 +283,7 @@ const DoctorDashboardContent = () => {
                       </div>
                       <div className="flex space-x-2">
                         {canJoinCall(appointment) && (
-                          <Link href={`/call/${appointment._id}`}>
+                          <Link href={`/call?appointmentId=${appointment._id}`}>
                             <Button size="sm" className="bg-green-600 hover:bg-green-700">
                               <Video className="w-4 h-4 mr-2" />
                               Start

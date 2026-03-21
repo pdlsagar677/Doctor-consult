@@ -1,6 +1,5 @@
 const express = require('express')
-const https = require('https')
-const fs = require('fs')
+const http = require('http')
 const path = require('path')
 const mongoose = require('mongoose');
 const helmet = require('helmet')
@@ -16,18 +15,18 @@ const response = require('./middleware/response');
 const app = express();
 
 // Security middleware
-app.use(helmet());
+app.use(helmet({
+  contentSecurityPolicy: false,
+  crossOriginEmbedderPolicy: false,
+}));
 
 // HTTP request logger
 app.use(morgan('dev'))
 
-// Enhanced CORS configuration
-const allowedOrigins = (process.env.FRONTEND_URL )
-  .split(',')
-  .map(s => s.trim())
-  .filter(Boolean);
-
-console.log('🌐 Allowed CORS Origins:');
+// CORS configuration
+const allowedOrigins = process.env.FRONTEND_URL
+  ? process.env.FRONTEND_URL.split(',').map(s => s.trim()).filter(Boolean)
+  : ['http://localhost:3000'];
 
 app.use(cors({
     origin: allowedOrigins,
@@ -50,7 +49,7 @@ mongoose.connect(process.env.MONGO_URI, {
 }).then(() => console.log('MongoDB connected'))
 .catch(err => console.error('MongoDB connection error:', err));
 
-// Routes
+// API Routes
 app.use('/api/auth', require('./routes/auth'))
 app.use('/api/doctor', require('./routes/doctor'))
 app.use('/api/patient', require('./routes/patient'))
@@ -65,26 +64,36 @@ app.get('/health', (req,res) => res.ok({
   clientIP: req.ip
 }, 'OK'))
 
-// Test endpoint for mobile
-app.get('/api/test-mobile', (req, res) => {
-  res.ok({
-    message: 'Mobile connection successful!',
-    clientIP: req.ip,
-    timestamp: new Date().toISOString()
-  }, 'Mobile test working');
+// Serve static frontend files in production
+const frontendPath = path.join(__dirname, '..', 'frontend', 'out');
+app.use(express.static(frontendPath));
+
+// SPA fallback — serve index.html for all non-API routes
+app.get('*', (req, res) => {
+  // Don't catch API routes
+  if (req.path.startsWith('/api/')) {
+    return res.status(404).json({ message: 'API route not found' });
+  }
+
+  // Try to serve the exact HTML file first (e.g., /doctor/dashboard -> /doctor/dashboard.html)
+  const htmlFile = path.join(frontendPath, req.path + '.html');
+  res.sendFile(htmlFile, (err) => {
+    if (err) {
+      // Fallback to index.html for client-side routing
+      res.sendFile(path.join(frontendPath, 'index.html'), (err2) => {
+        if (err2) {
+          res.status(404).send('Page not found');
+        }
+      });
+    }
+  });
 });
 
 const PORT = process.env.PORT || 5000;
 
-const sslOptions = {
-  key: fs.readFileSync(path.join(__dirname, '..', 'certs', 'key.pem')),
-  cert: fs.readFileSync(path.join(__dirname, '..', 'certs', 'cert.pem')),
-};
-
-const server = https.createServer(sslOptions, app);
+const server = http.createServer(app);
 initializeSocket(server);
 
-// FIX: Listen on all network interfaces for mobile access
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`\n🚀 Server started successfully on https://0.0.0.0:${PORT}`);
+  console.log(`\nServer started on port ${PORT}`);
 });
