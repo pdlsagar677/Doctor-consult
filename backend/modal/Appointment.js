@@ -27,7 +27,7 @@ const appointmentSchema = new mongoose.Schema({
     default:'Scheduled'
   },
   symptoms:{type:String,default:''},
-  zegoRoomId:{type:String,default:''},
+  roomId:{type:String,default:''},
   prescription:{type:String,default:''},
   notes:{type:String,default:''},
 

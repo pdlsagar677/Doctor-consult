@@ -150,7 +150,7 @@ const DoctorDashboardContent = () => {
     },
     {
       title: "Total Revenue",
-      value: `Rs.{dashboardData?.stats?.totalRevenue?.toLocaleString() || "0"}`,
+      value: `Rs.${dashboardData?.stats?.totalRevenue?.toLocaleString() || "0"}`,
       icon: DollarSign,
       color: "text-lime-600",
       bgColor: "bg-lime-50",
@@ -388,6 +388,7 @@ const DoctorDashboardContent = () => {
         onClose={handleCloseModal}
         onSave={handleSavePrescription}
         patientName={patientName}
+        loading={modalLoading}
       />
     </>
   );

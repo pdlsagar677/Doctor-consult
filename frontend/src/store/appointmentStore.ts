@@ -11,7 +11,7 @@ export interface Appointment {
   consultationType: "Video Consultation" | "Voice Call";
   status: "Scheduled" | "Completed" | "Cancelled" | "In Progress";
   symptoms: string;
-  zegoRoomId: string;
+  roomId: string;
   fees: number;
   prescription?: string;
   notes?: string;

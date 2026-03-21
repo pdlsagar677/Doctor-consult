@@ -1,9 +1,9 @@
 "use client";
 
 import { Appointment } from "@/store/appointmentStore";
-import React, { useCallback, useEffect, useRef } from "react";
-import { ZegoUIKitPrebuilt } from "@zegocloud/zego-uikit-prebuilt";
-import { X, Video, Mic } from "lucide-react";
+import { useCallStore } from "@/store/callStore";
+import React, { useEffect, useRef, useState } from "react";
+import { Loader2 } from "lucide-react";
 
 interface AppointmentCallInterface {
   appointment: Appointment;
@@ -22,185 +22,72 @@ const AppointmentCall = ({
   onCallEnd,
   joinConsultation,
 }: AppointmentCallInterface) => {
-  const zpRef = useRef<any>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const initializationRef = useRef(false);
-  const isComponentMountedRef = useRef(true);
+  const { status, error, startCall } = useCallStore();
+  const hasInitiated = useRef(false);
+  const [callStarted, setCallStarted] = useState(false);
 
-  const memoizedJoinConsultation = useCallback(
-    async (appointmentId: string) => {
-      await joinConsultation(appointmentId);
-    },
-    [joinConsultation]
-  );
+  // Determine peer info
+  const peerId =
+    currentUser.role === "doctor"
+      ? typeof appointment.patientId === "object"
+        ? appointment.patientId._id
+        : appointment.patientId
+      : typeof appointment.doctorId === "object"
+        ? appointment.doctorId._id
+        : appointment.doctorId;
 
-  const initializeCall = useCallback(
-    async (container: HTMLDivElement) => {
-      if (
-        initializationRef.current ||
-        zpRef.current ||
-        !isComponentMountedRef.current
-      )
-        return;
-      if (!container || !container.isConnected) return;
+  const peerName =
+    currentUser.role === "doctor"
+      ? typeof appointment.patientId === "object"
+        ? appointment.patientId.name
+        : "Patient"
+      : typeof appointment.doctorId === "object"
+        ? `Dr. ${appointment.doctorId.name}`
+        : "Doctor";
 
-      try {
-        initializationRef.current = true;
+  const callType =
+    appointment.consultationType === "Video Consultation" ? "video" : "audio";
 
-        const appId = process.env.NEXT_PUBLIC_ZEGOCLOUD_APP_ID;
-        const serverSecret = process.env.NEXT_PUBLIC_ZEGOCLOUD_SERVER_SECRET;
-
-        if (!appId || !serverSecret)
-          throw new Error("Zegocloud credentials not configured");
-
-        const numericAppId = Number.parseInt(appId);
-        if (isNaN(numericAppId)) throw new Error("Invalid Zegocloud App Id");
-
-        try {
-          await memoizedJoinConsultation(appointment?._id);
-        } catch (error) {
-          console.warn("Failed to update appointment", error);
-        }
-
-        const kitToken = ZegoUIKitPrebuilt.generateKitTokenForTest(
-          numericAppId,
-          serverSecret,
-          appointment.zegoRoomId,
-          currentUser.id,
-          currentUser.name
-        );
-
-        const zp = ZegoUIKitPrebuilt.create(kitToken);
-        zpRef.current = zp;
-
-        const isVideoCall = appointment.consultationType === "Video Consultation";
-
-        zp.joinRoom({
-          container,
-          scenario: { mode: ZegoUIKitPrebuilt.OneONoneCall },
-          turnOnMicrophoneWhenJoining: true,
-          showMyMicrophoneToggleButton: true,
-          turnOnCameraWhenJoining: isVideoCall,
-          showMyCameraToggleButton: isVideoCall,
-          showScreenSharingButton: true,
-          showTextChat: true,
-          showUserList: true,
-          showRemoveUserButton: true,
-          maxUsers: 2,
-          layout: "Auto",
-          showLayoutButton: false,
-          showLeavingView: true,
-          onReturnToHomeScreenClicked: () => {
-            if (zpRef.current) {
-              try {
-                zpRef.current.mutePublishStreamAudio(true);
-                zpRef.current.mutePublishStreamVideo(true);
-              } catch (error) {
-                console.warn("Error turning off camera/microphone");
-              }
-            }
-            onCallEnd();
-          },
-        });
-      } catch (error) {
-        console.error("Call Initialization failed", error);
-        initializationRef.current = false;
-        if (isComponentMountedRef.current) {
-          zpRef.current = null;
-          onCallEnd();
-        }
-      }
-    },
-    [
-      appointment?._id,
-      appointment.zegoRoomId,
-      appointment.consultationType,
-      currentUser.id,
-      currentUser.name,
-      memoizedJoinConsultation,
-      onCallEnd,
-    ]
-  );
-
+  // Initiate call on mount
   useEffect(() => {
-    if (
-      containerRef.current &&
-      !initializationRef.current &&
-      currentUser.id &&
-      currentUser.name &&
-      isComponentMountedRef.current
-    ) {
-      initializeCall(containerRef.current);
-    }
+    if (hasInitiated.current) return;
+    hasInitiated.current = true;
 
-    return () => {
-      if (zpRef.current) {
-        try {
-          zpRef.current.destroy();
-        } catch (error) {
-          console.warn("Error during cleanup", error);
-        } finally {
-          zpRef.current = null;
-        }
+    const initiate = async () => {
+      try {
+        await joinConsultation(appointment._id);
+      } catch (err) {
+        console.warn("Failed to update appointment status", err);
       }
+
+      await startCall(peerId, peerName, appointment._id, callType);
+      setCallStarted(true);
     };
-  }, [currentUser.id, currentUser.name, initializeCall]);
 
-  const isVideoCall = appointment.consultationType === "Video Consultation";
+    initiate();
+  }, []);
 
+  // Navigate back ONLY after call was started AND then returned to idle
+  useEffect(() => {
+    if (callStarted && status === "idle") {
+      const timer = setTimeout(onCallEnd, 500);
+      return () => clearTimeout(timer);
+    }
+  }, [callStarted, status, onCallEnd]);
+
+  // The actual call UI is handled by CallOverlay (global component)
+  // This just shows a background screen
   return (
-    <div className="h-screen w-full flex flex-col bg-gradient-to-br from-purple-50 via-indigo-50 to-indigo-100">
-      {/* Top Bar */}
-      <div className="bg-white shadow-md border-b p-4 flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-semibold text-gray-900">
-            {isVideoCall ? "Video Consultation" : "Voice Consultation"}
-          </h1>
-          <p className="text-sm text-gray-500 mt-1">
-            {currentUser.role === "doctor"
-              ? `Patient: ${appointment.patientId.name}`
-              : `Dr. ${appointment.doctorId.name}`}
+    <div className="h-screen w-full flex flex-col items-center justify-center bg-gradient-to-br from-gray-900 to-gray-800 text-white">
+      {status === "calling" || status === "in-call" ? null : (
+        <>
+          <Loader2 className="w-12 h-12 animate-spin text-blue-400 mb-4" />
+          <p className="text-lg font-medium">Initiating call...</p>
+          <p className="text-sm text-gray-400 mt-2">
+            {callType === "video" ? "Video Consultation" : "Voice Call"}
           </p>
-        </div>
-        <button
-          onClick={onCallEnd}
-          className="p-2 rounded-full bg-red-600 hover:bg-red-700 text-white transition"
-        >
-          <X className="w-5 h-5" />
-        </button>
-      </div>
-
-      {/* Call Container */}
-      <div className="flex-1 relative">
-        <div
-          ref={containerRef}
-          id="appointment-call-container"
-          className="w-full h-full rounded-b-2xl shadow-inner bg-gray-900"
-          style={{ height: "100%" }}
-        />
-        {/* Overlay Controls for small screens */}
-        <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex space-x-4">
-          <button className="p-3 bg-white rounded-full shadow-lg hover:bg-gray-100 transition">
-            <Mic className="w-5 h-5 text-gray-700" />
-          </button>
-          {isVideoCall && (
-            <button className="p-3 bg-white rounded-full shadow-lg hover:bg-gray-100 transition">
-              <Video className="w-5 h-5 text-gray-700" />
-            </button>
-          )}
-          <button
-            onClick={onCallEnd}
-            className="p-3 bg-red-600 rounded-full shadow-lg hover:bg-red-700 transition"
-          >
-            <X className="w-5 h-5 text-white" />
-          </button>
-        </div>
-      </div>
-
-      {/* Footer Info */}
-      <div className="bg-white shadow-t p-4 text-center text-sm text-gray-500">
-        <p>All consultations are securely encrypted end-to-end</p>
-      </div>
+        </>
+      )}
     </div>
   );
 };

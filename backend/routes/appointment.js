@@ -154,7 +154,7 @@ router.post("/book", authenticate, requireRole("patient"), [
       }
 
       //Generate unique roomId
-      const zegoRoomId = `room_${Date.now()}_${Math.random()
+      const roomId = `room_${Date.now()}_${Math.random()
         .toString(36)
         .substr(2, 9)}`;
 
@@ -166,7 +166,7 @@ router.post("/book", authenticate, requireRole("patient"), [
         slotEndIso: new Date(slotEndIso),
         consultationType,
         symptoms,
-        zegoRoomId,
+        roomId,
         status: "Scheduled",
         consultationFees,
         platformFees,
@@ -206,7 +206,7 @@ router.get("/join/:id", authenticate, async (req, res) => {
     await appointment.save();
 
     res.ok(
-      { roomId: appointment.zegoRoomId, appointment },
+      { roomId: appointment.roomId, appointment },
       "Consultation joined successfully"
     );
   } catch (error) {

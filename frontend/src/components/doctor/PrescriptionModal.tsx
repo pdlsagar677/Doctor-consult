@@ -43,8 +43,8 @@ const PrescriptionModal = ({
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
-      <Card className="w-full max-w-2xl max-h-[90vh] overflow-hidden border-0 shadow-2xl rounded-3xl">
+    <div className="fixed inset-0 bg-black/50 z-[9998] flex items-center justify-center p-4 backdrop-blur-sm overflow-y-auto">
+      <Card className="w-full max-w-2xl border-0 shadow-2xl rounded-3xl my-auto">
         {/* Gradient Header */}
         <div className="h-2 bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-500"></div>
         

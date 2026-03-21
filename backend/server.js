@@ -1,4 +1,7 @@
 const express = require('express')
+const https = require('https')
+const fs = require('fs')
+const path = require('path')
 const mongoose = require('mongoose');
 const helmet = require('helmet')
 const morgan = require('morgan')
@@ -6,6 +9,7 @@ const cors = require('cors')
 const bodyParser = require('body-parser')
 require('dotenv').config();
 const passportLib = require('passport');
+const { initializeSocket } = require('./socket');
 
 const response = require('./middleware/response');
 
@@ -23,7 +27,7 @@ const allowedOrigins = (process.env.FRONTEND_URL )
   .map(s => s.trim())
   .filter(Boolean);
 
-console.log('🌐 Allowed CORS Origins:', allowedOrigins);
+console.log('🌐 Allowed CORS Origins:');
 
 app.use(cors({
     origin: allowedOrigins,
@@ -72,8 +76,15 @@ app.get('/api/test-mobile', (req, res) => {
 
 const PORT = process.env.PORT || 5000;
 
-// FIX: Listen on all network interfaces for mobile access
-app.listen(PORT, '0.0.0.0', () => {
-  console.log('\n🚀 Server started successfully!');
+const sslOptions = {
+  key: fs.readFileSync(path.join(__dirname, '..', 'certs', 'key.pem')),
+  cert: fs.readFileSync(path.join(__dirname, '..', 'certs', 'cert.pem')),
+};
 
+const server = https.createServer(sslOptions, app);
+initializeSocket(server);
+
+// FIX: Listen on all network interfaces for mobile access
+server.listen(PORT, '0.0.0.0', () => {
+  console.log(`\n🚀 Server started successfully on https://0.0.0.0:${PORT}`);
 });
