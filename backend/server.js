@@ -68,8 +68,8 @@ app.get('/health', (req,res) => res.ok({
 const frontendPath = path.join(__dirname, '..', 'frontend', 'out');
 app.use(express.static(frontendPath));
 
-// SPA fallback — serve index.html for all non-API routes
-app.get('*', (req, res) => {
+// SPA fallback — serve HTML for all non-API routes
+app.use((req, res, next) => {
   // Don't catch API routes
   if (req.path.startsWith('/api/')) {
     return res.status(404).json({ message: 'API route not found' });
